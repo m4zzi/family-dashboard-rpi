@@ -24,12 +24,20 @@ Node.js/Express backend serves a vanilla JS frontend. No build step.
 
 ## Deploy workflow (from Mac)
 ```bash
-rsync -av --exclude=node_modules --exclude=.git \
+rsync -av --exclude=config.js --exclude='config.js.bak*' --exclude=node_modules \
+  --exclude=.git --exclude=.worktrees \
   /Users/thomazdesouza/Documents/Projects/coffee-display/ \
   m4zzi@192.168.2.164:~/family-display/
 ssh m4zzi@192.168.2.164 "pm2 restart family-display"
 ```
 CSS/JS changes don't need pm2 restart — just rsync + browser refresh.
+
+**`config.js`: the Pi's copy is the source of truth** (since 2026-12-07). Deploys never copy it. Change it on
+the Pi (back it up first: `cp -p config.js config.js.bak-<date>`), restart, then copy it back to the Mac with
+`scp m4zzi@192.168.2.164:family-display/config.js .` so the two stay the same. It holds the Meural login,
+private calendar feeds, the shared album links and family birthdays, so it never goes into this repo, which is
+**public**. Before 2026-12-07 the two copies had drifted both ways (album links and frame list on the Pi,
+birth years on the Mac); they were merged that day.
 
 ## Chromium autostart flags (important)
 ```
@@ -180,4 +188,5 @@ A tap-to-open fullscreen overlay showing a live baby cam (`public/babycam/` + a 
 ## GitHub
 - Repo: https://github.com/m4zzi/family-dashboard-rpi
 - `config.js` is gitignored — never commit it
-- After changes: rsync to RPi → browser refresh (+ pm2 restart if server.js changed) → git commit → git push
+- The repo is public: no secrets, feed URLs, album links or family details in tracked files
+- After changes: rsync to RPi → browser refresh (+ pm2 restart if server.js changed) → git commit → git push (the rsync above skips `config.js`)
