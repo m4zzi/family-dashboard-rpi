@@ -190,12 +190,33 @@ async function fetchSharedAlbumPhotos(albumUrl) {
     });
     records.push(...page);
   }
-  const photos = photosFromRecords(records);
+  return shuffle(photosFromRecords(records));
+}
+
+function shuffle(photos) {
   for (let i = photos.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [photos[i], photos[j]] = [photos[j], photos[i]];
   }
   return photos;
+}
+
+// Mixes several shared albums into one shuffled list. One failing album is logged and
+// skipped so the displays keep the others; the call fails only when every album fails.
+async function fetchSharedAlbumsPhotos(albumUrls, fetchOne = fetchSharedAlbumPhotos) {
+  const results = await Promise.allSettled(albumUrls.map(url => fetchOne(url)));
+  const seen = new Set();
+  const photos = [];
+  for (const result of results) {
+    if (result.status === 'rejected') { logAlbumError(result.reason); continue; }
+    for (const photo of result.value) {
+      if (seen.has(photo.id)) continue;
+      seen.add(photo.id);
+      photos.push(photo);
+    }
+  }
+  if (results.every(r => r.status === 'rejected')) throw results[0].reason;
+  return shuffle(photos);
 }
 
 function logAlbumError(err) {
@@ -267,8 +288,9 @@ function registerSharedAlbumRoutes(app, fetchPhotos, now = Date.now) {
   });
 }
 
-if (config?.icloudAlbumUrl) {
-  registerSharedAlbumRoutes(app, () => fetchSharedAlbumPhotos(config.icloudAlbumUrl));
+const albumUrls = [].concat(config?.icloudAlbumUrl ?? []).filter(Boolean);
+if (albumUrls.length) {
+  registerSharedAlbumRoutes(app, () => fetchSharedAlbumsPhotos(albumUrls));
 } else {
   app.get('/api/photos', async (req, res) => {
     try {
@@ -507,4 +529,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseAlbumGuid, photosFromRecords, filterPhotosByOrientation, fetchSharedAlbumPhotos, registerSharedAlbumRoutes, createCalendarHandler };
+module.exports = { parseAlbumGuid, photosFromRecords, filterPhotosByOrientation, fetchSharedAlbumPhotos, fetchSharedAlbumsPhotos, registerSharedAlbumRoutes, createCalendarHandler };

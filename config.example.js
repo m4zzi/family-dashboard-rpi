@@ -7,6 +7,7 @@
 module.exports = {
   // ── iCloud Shared Album ──────────────────────────────────
   // New albums: paste https://photos.icloud.com/shared/album/<shortGUID> or the shortGUID.
+  // To mix several albums, use an array: icloudAlbumUrl: ['https://…/album/A', 'https://…/album/B'],
   icloudAlbumUrl: '',
   // Leave icloudAlbumUrl empty to use the legacy token after # in your shared album URL.
   // e.g. https://www.icloud.com/sharedalbum/#YOURTOKEN

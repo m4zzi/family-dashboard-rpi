@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const { IncomingMessage, ServerResponse } = require('node:http');
 const express = require('express');
 const {
-  parseAlbumGuid, photosFromRecords, filterPhotosByOrientation, fetchSharedAlbumPhotos, registerSharedAlbumRoutes,
+  parseAlbumGuid, photosFromRecords, filterPhotosByOrientation, fetchSharedAlbumPhotos, fetchSharedAlbumsPhotos,
+  registerSharedAlbumRoutes,
 } = require('../server');
 
 const guid = 'Album_X-7';
@@ -320,4 +321,18 @@ test('a refresh that returns an expired link can be retried immediately', async 
   assert.equal(failed.headers['cache-control'], 'no-store');
   assert.equal((await get(widePath)).headers.location, widePhoto.url);
   assert.equal(calls, 2);
+});
+
+test('fetchSharedAlbumsPhotos mixes albums, drops duplicates and skips a failed album', async () => {
+  const albums = {
+    a: [{ id: '1', url: 'https://x.invalid/1' }, { id: '2', url: 'https://x.invalid/2' }],
+    b: [{ id: '2', url: 'https://x.invalid/2' }, { id: '3', url: 'https://x.invalid/3' }],
+  };
+  const fetchOne = async url => {
+    if (!albums[url]) throw new Error('album gone');
+    return albums[url].map(p => ({ ...p }));
+  };
+  const mixed = await fetchSharedAlbumsPhotos(['a', 'b', 'missing'], fetchOne);
+  assert.deepEqual(mixed.map(p => p.id).sort(), ['1', '2', '3']);
+  await assert.rejects(fetchSharedAlbumsPhotos(['missing', 'gone'], fetchOne), /album gone/);
 });
