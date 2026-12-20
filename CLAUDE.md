@@ -14,6 +14,8 @@
 A full-screen family dashboard running in Chromium kiosk mode on a Raspberry Pi.
 Node.js/Express backend serves a vanilla JS frontend. No build step.
 
+**Frame install** (a Pi behind a TV as a photo frame, no calendar: the kiosk hides the events panel and month view when `calendars` is empty): see [`frame/README.md`](frame/README.md).
+
 ## RPi target
 - Host: `m4zzi@192.168.2.164`
 - OS: Debian 13 (trixie), aarch64, **Wayland session** (labwc compositor)
@@ -63,6 +65,7 @@ public/
   portrait.html    — Meural portrait layout (1080×1920 static snapshot)
   portrait.css     — portrait styles — no glass, editorial, photo-as-hero
   portrait.js      — portrait data fetching; sets data-ready for Puppeteer
+frame/             — frame install: install.sh, uninstall.sh, config.frame.example.js, README.md
 package.json
 ```
 

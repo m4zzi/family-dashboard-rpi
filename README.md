@@ -107,6 +107,8 @@ Exec=chromium --ozone-platform=wayland --kiosk --incognito --noerrdialogs --disa
 
 > **Wayland note** — Raspberry Pi OS Bookworm / Debian 13 runs a Wayland compositor. `--ozone-platform=wayland` is required for Chromium to enter true fullscreen kiosk mode without a title bar clipping the top of the page. Without it, XWayland is used and the window may be offset. `--password-store=basic` suppresses the GNOME keyring dialog on boot. `--touch-events=enabled` ensures touch input is activated on Linux.
 
+For a Pi behind a TV as a photo frame (no calendar, no touch), see [frame/README.md](frame/README.md).
+
 ## Meural digital frame support
 
 `meural-push.js` takes N portrait screenshots of `/portrait.html` via Puppeteer and pushes them to Netgear Meural frames. On each run it sends a **local postcard push** directly to each frame's IP (`/remote/postcard`) — this is the live display path, no cloud involved. Cloud gallery work (upload, clearing yesterday's items, gallery assign, full frame resync) happens **only on the nightly 22:00 run** (or when passing a manual `resync` arg), because cloud item changes sync to the frames and kick them out of the postcard preview.

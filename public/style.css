@@ -373,34 +373,6 @@ html, body {
   padding: 0.3rem 0;
 }
 
-.cal-setup-hint {
-  flex: 0 0 auto;
-  background: var(--glass-bg);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius);
-  padding: 1.4rem 1.8rem;
-  max-width: 420px;
-  line-height: 1.6;
-}
-.cal-setup-hint h3 {
-  font-size: 1rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-  color: var(--accent);
-}
-.cal-setup-hint p {
-  font-size: 0.85rem;
-  color: var(--white-dim);
-}
-.cal-setup-hint code {
-  background: rgba(255, 255, 255, 0.10);
-  border-radius: 4px;
-  padding: 0 4px;
-  font-size: 0.8rem;
-}
-
 /* ── Photo counter dots ──────────────────────────────────────────────── */
 .photo-counter {
   position: fixed;
@@ -436,6 +408,7 @@ html, body {
   transition: background 0.22s, color 0.22s, border-color 0.22s, transform 0.16s;
   animation: revealUp 1s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.fab-calendar[hidden], .events-panel[hidden] { display: none; }
 .fab-calendar svg { width: 26px; height: 26px; }
 .fab-calendar:hover, .fab-calendar:active {
   background: rgba(240, 165, 0, 0.20);

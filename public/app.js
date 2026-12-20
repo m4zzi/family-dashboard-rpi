@@ -242,6 +242,16 @@ loadBirthdays();
 setInterval(loadBirthdays, 60 * 60_000); // refresh hourly
 
 // ── Calendar strip ────────────────────────────────────────────────────────────
+// With no feeds in config.js (a frame), the server answers `unconfigured`: the
+// events panel and the month-view button go away so the photo has the space.
+// A failed request leaves the current state alone.
+let calendarConfigured = true;
+function showCalendar(configured) {
+  calendarConfigured = configured;
+  document.getElementById('eventsPanel').hidden = !configured;
+  document.getElementById('fabCalendar').hidden = !configured;
+  if (!configured) closeCalendarModal();
+}
 async function loadCalendar() {
   const container = document.getElementById('eventsInner');
   try {
@@ -249,13 +259,8 @@ async function loadCalendar() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const { events, unconfigured, error, windowEnd } = await res.json();
     container.innerHTML = '';
-
-    if (unconfigured) {
-      container.innerHTML = `<div class="cal-setup-hint">
-        <h3>Add your calendars</h3>
-        <p>Open <code>config.js</code> and add your iCal feed URLs.</p></div>`;
-      return;
-    }
+    showCalendar(!unconfigured);
+    if (unconfigured) return;
     const byDay = groupEventsByDay(events, new Date(), windowEnd);
     if (byDay.size === 0) {
       container.innerHTML = `<div class="day-col">
@@ -426,6 +431,7 @@ weatherBackdrop.addEventListener('click', e => { if (e.target === weatherBackdro
 const calendarBackdrop = document.getElementById('calendarBackdrop');
 
 async function openCalendarModal() {
+  if (!calendarConfigured) return;
   calendarBackdrop.hidden = false;
   const today = new Date();
   const windowStart = new Date(today.getFullYear(), today.getMonth(), 1);
