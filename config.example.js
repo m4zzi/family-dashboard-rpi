@@ -93,10 +93,14 @@ module.exports = {
   // Pi, never here. `id` must match a stream name in that go2rtc config.
   // babycam: {
   //   port: 1984,            // go2rtc API port (localhost)
-  //   autoCloseHours: 2,     // overlay auto-closes after this long
-  //   cameras: [
-  //     { id: 'baby_cam',  label: 'Baby Cam'  },
-  //     { id: 'lyla_room', label: 'Lyla Room' },
+  //   autoCloseHours: 2,     // overlay auto-closes after this long ("+1h" adds time)
+  //   closeAt: '08:00',      // optional, local HH:MM: stay open until then instead (all night)
+  //   idleSeconds: 15,       // seconds after the last touch before the screen rests (5-600)
+  //   nightLevel: 'dim',     // resting screen: 'dim' (dimmed picture) or 'dark' (black, sound on)
+  //   dimLevel: 0.3,         // picture brightness for 'dim' (0.05-1)
+  //   cameras: [             // shown side by side; made for 1 to 4
+  //     { id: 'camera_1', label: 'Camera 1' },
+  //     { id: 'camera_2', label: 'Camera 2' },
   //   ],
   // },
 };

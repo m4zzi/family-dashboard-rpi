@@ -798,95 +798,141 @@ html, body {
 }
 .babycam-overlay[hidden] { display: none; }
 
+/* No filter or backdrop-filter anywhere in here: it would sit on live video, which the
+   Pi's GPU cannot afford. Night dimming is .babycam-shade, a black layer with opacity. */
 .babycam-stage {
   flex: 1;
   min-height: 0;
   background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));   /* --cols set by babycam.js */
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4px;
 }
-.babycam-stage video-stream,
-.babycam-stage video {
+.babycam-tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+}
+/* The focused tile covers the others. They are not display:none, so they keep playing. */
+.babycam-tile.focused { position: absolute; inset: 0; z-index: 2; }
+.babycam-tile video-stream {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.babycam-tile video {
   width: 100%;
   height: 100%;
   object-fit: contain;
   background: #000;
+  pointer-events: none;    /* taps belong to the tile */
 }
 /* hide the vendored player's tiny debug overlay */
-.babycam-stage .info { display: none !important; }
+.babycam-tile .info { display: none !important; }
 
-.babycam-loading {
+.babycam-label {
   position: absolute;
-  top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.6rem;
-  font-weight: 300;
-  letter-spacing: 0.04em;
+  left: 1rem; bottom: 1rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 14px;
+  background: rgba(12, 9, 6, 0.70);
+  border: 1px solid var(--glass-border);
+  font-size: 1.4rem;
+  font-weight: 500;
+  pointer-events: none;
+}
+.babycam-speaker { position: absolute; right: 1rem; bottom: 1rem; }
+.babycam-status {
+  position: absolute;
+  inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem;
   color: var(--white-dim);
   pointer-events: none;
 }
-.babycam-loading[hidden] { display: none; }
+
+/* "Ben: no signal, retrying", sized to be read from bed */
+.babycam-alert {
+  position: absolute;
+  top: 1.2rem; left: 1.2rem; right: 1.2rem;
+  z-index: 3;
+  padding: 1rem 1.6rem;
+  border-radius: var(--radius);
+  background: rgba(12, 9, 6, 0.92);
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-size: 3.2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  pointer-events: none;
+}
+.babycam-alert[hidden] { display: none; }
 
 .babycam-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1rem 1.6rem;
-  background: var(--glass-bg);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+  padding: 0.8rem 1.4rem;
+  background: rgb(18, 14, 10);
   border-top: 1px solid var(--glass-border);
+  white-space: nowrap;
 }
-
-.babycam-cams { display: flex; gap: 0.6rem; }
-.babycam-cam {
-  padding: 0.7rem 1.4rem;
-  border-radius: 14px;
-  background: rgba(255, 248, 230, 0.06);
-  border: 1px solid rgba(255, 248, 230, 0.12);
-  color: var(--white-dim);
-  font-family: 'DM Sans', sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  transition: background 0.18s, color 0.18s, border-color 0.18s;
-}
-.babycam-cam.active {
-  background: rgba(240, 165, 0, 0.18);
-  border-color: rgba(240, 165, 0, 0.45);
-  color: var(--accent);
-}
-
 .babycam-controls { display: flex; align-items: center; gap: 0.8rem; }
+.babycam-volume {
+  min-width: 7.6rem;
+  text-align: center;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
 .babycam-timer {
-  font-size: 0.82rem;
-  color: var(--white-faint);
-  letter-spacing: 0.03em;
-  margin-right: 0.3rem;
+  font-size: 1.1rem;
+  color: var(--white-dim);
+  margin-right: 0.4rem;
   font-variant-numeric: tabular-nums;
 }
 .babycam-btn {
-  background: rgba(255, 248, 230, 0.08);
-  border: 1px solid rgba(255, 248, 230, 0.14);
+  min-width: 64px; height: 64px;
+  padding: 0 1.1rem;
+  border-radius: 16px;
+  background: rgba(40, 33, 25, 0.90);
+  border: 1px solid rgba(255, 248, 230, 0.16);
   color: var(--white);
-  border-radius: 14px;
-  min-width: 52px; height: 52px;
-  padding: 0 0.9rem;
+  font-family: inherit;
   font-size: 1.15rem;
   font-weight: 500;
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
-  transition: background 0.18s;
+  gap: 0.6rem;
 }
-.babycam-btn:hover, .babycam-btn:active { background: rgba(255, 248, 230, 0.16); }
+.babycam-btn[hidden] { display: none; }
+.babycam-btn svg { width: 28px; height: 28px; flex-shrink: 0; }
+.babycam-btn:active { background: rgba(90, 72, 48, 0.95); }
+.babycam-btn.off { color: var(--white-faint); }
+.babycam-speaker { color: var(--accent); }
 .babycam-close {
   background: rgba(240, 165, 0, 0.16);
   border-color: rgba(240, 165, 0, 0.40);
   color: var(--accent);
 }
-.babycam-close:hover, .babycam-close:active { background: rgba(240, 165, 0, 0.28); }
+.babycam-close:active { background: rgba(240, 165, 0, 0.32); }
+
+/* Resting: controls gone, pictures under the shade. The bar keeps its space, so the
+   pictures do not move when the screen wakes. */
+.babycam-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #000;
+  opacity: 0;              /* set by babycam.js */
+  pointer-events: none;
+}
+.babycam-overlay.resting .babycam-bar,
+.babycam-overlay.resting .babycam-speaker { visibility: hidden; }
+.babycam-overlay.resting .babycam-shade { transition: opacity 0.6s ease; }

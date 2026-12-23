@@ -509,15 +509,25 @@ app.get('/api/birthdays', (req, res) => {
 // Baby-cam overlay config (kiosk only). Returns an empty list if `config.babycam`
 // is absent → the overlay stays dark and the FAB hidden. No secrets: go2rtc is
 // localhost-only on the Pi, so the client only needs the port + stream ids.
-app.get('/api/cameras', (req, res) => {
-  const bc = config.babycam;
-  if (!bc || !Array.isArray(bc.cameras) || bc.cameras.length === 0) return res.json({ cameras: [] });
-  res.json({
-    port: bc.port || 1984,
-    autoCloseHours: bc.autoCloseHours || 2,
-    cameras: bc.cameras.map(c => ({ id: c.id, label: c.label })),
-  });
-});
+function createCamerasHandler(config) {
+  const number = (value, min, max, fallback) =>
+    Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  return (req, res) => {
+    const bc = config.babycam;
+    if (!bc || !Array.isArray(bc.cameras) || bc.cameras.length === 0) return res.json({ cameras: [] });
+    res.json({
+      port: bc.port || 1984,
+      autoCloseHours: bc.autoCloseHours || 2,
+      // Left out when missing or malformed → the autoCloseHours countdown applies.
+      closeAt: /^([01]\d|2[0-3]):[0-5]\d$/.test(bc.closeAt) ? bc.closeAt : undefined,
+      nightLevel: bc.nightLevel === 'dark' ? 'dark' : 'dim',
+      dimLevel: number(bc.dimLevel, 0.05, 1, 0.3),
+      idleSeconds: number(bc.idleSeconds, 5, 600, 15),
+      cameras: bc.cameras.map(c => ({ id: c.id, label: c.label })),
+    });
+  };
+}
+app.get('/api/cameras', createCamerasHandler(config));
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 if (require.main === module) {
@@ -529,4 +539,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseAlbumGuid, photosFromRecords, filterPhotosByOrientation, fetchSharedAlbumPhotos, fetchSharedAlbumsPhotos, registerSharedAlbumRoutes, createCalendarHandler };
+module.exports = { parseAlbumGuid, photosFromRecords, filterPhotosByOrientation, fetchSharedAlbumPhotos, fetchSharedAlbumsPhotos, registerSharedAlbumRoutes, createCalendarHandler, createCamerasHandler };

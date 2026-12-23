@@ -111,17 +111,25 @@
 
   <!-- ── Baby-cam overlay (kiosk-only — absent from portrait.html, so Meural never captures it) ── -->
   <div class="babycam-overlay" id="babycamOverlay" hidden>
-    <div class="babycam-stage" id="babycamStage"></div>
-    <div class="babycam-loading" id="babycamLoading">connecting…</div>
+    <div class="babycam-stage" id="babycamStage"></div>  <!-- one tile per camera, built by babycam.js -->
+    <div class="babycam-alert" id="babycamAlert" role="alert" hidden></div>
     <div class="babycam-bar">
-      <div class="babycam-cams" id="babycamCams"></div>
+      <div class="babycam-controls">
+        <button class="babycam-btn" id="babycamNight" title="Night level: dim or dark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+          <span id="babycamNightLabel">Night: Dim</span>
+        </button>
+        <button class="babycam-btn" id="babycamVolDown" title="Volume down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
+        <span class="babycam-volume" id="babycamVolume">Volume 100%</span>
+        <button class="babycam-btn" id="babycamVolUp" title="Volume up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg></button>
+      </div>
       <div class="babycam-controls">
         <span class="babycam-timer" id="babycamTimer"></span>
         <button class="babycam-btn" id="babycamExtend" title="Add an hour">+1h</button>
-        <button class="babycam-btn" id="babycamMute" title="Mute / unmute">🔊</button>
-        <button class="babycam-btn babycam-close" id="babycamClose" title="Close">✕</button>
+        <button class="babycam-btn babycam-close" id="babycamClose" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
     </div>
+    <div class="babycam-shade" id="babycamShade"></div>
   </div>
 
   <script src="app.js"></script>
