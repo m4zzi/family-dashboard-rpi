@@ -1,10 +1,6 @@
 # AGENTS.md — context for Codex & other coding agents
 
-> **Deployment status review (2026-09-06):** `.2.164` and the frame addresses
-> below are the last documented Columbia targets. Newport Pi/frame operation has
-> not been established by the available records; verify the actual target before
-> deployment. [homelab architecture](../homelab/ARCHITECTURE.md) owns current
-> hosting decisions. This update does not change or deploy the application.
+> The Pi runs at the rental on `192.168.2.164`. See the [status banner in `CLAUDE.md`](CLAUDE.md).
 >
 > **Secrets migration remains open:** the existing application reads `config.js`;
 > gitignore is not vault integration. Examples below describe that legacy mechanism.
@@ -22,18 +18,20 @@ Meural frames (`meural-push.js`). Runbook for frame problems: `MEURAL.md`.
 
 ## Deploy (no CI — rsync to the Pi)
 ```bash
-rsync -av --exclude=node_modules --exclude=.git \
-  ./ m4zzi@192.168.2.164:~/family-display/
+rsync -av --exclude=config.js --exclude='config.js.bak*' --exclude=node_modules \
+  --exclude=.git --exclude=.worktrees \
+  ~/Documents/Projects/coffee-display/ \
+  m4zzi@192.168.2.164:~/family-display/
 ssh m4zzi@192.168.2.164 "pm2 restart family-display"
 ```
 - CSS/JS-only changes: rsync + browser refresh is enough; `server.js` changes need the pm2 restart.
-- `config.js` on the Pi holds the real creds; the local copy is a working file. It is
-  **gitignored — never commit it**. `config.example.js` is the committed template.
+- The Pi's `config.js` is the source of truth. Deploys never copy it. Keep `config.js`
+  out of Git and use `config.example.js` as the committed template.
 
 ## Secrets
-Vault is Infisical on the Mac mini (loopback-only: SSH to the mini, then `http://localhost/api`), project `homelab`, env `prod` — see
-`homelab/docs/infisical.md`. Runtime creds for this service live in the Pi's gitignored `config.js`.
-Never hardcode or commit credentials; placeholders only in committed files.
+Runtime credentials for this service live in the Pi's gitignored `config.js`.
+Never hardcode or commit credentials. Use placeholders in committed files.
+For the vault procedure, see the [Infisical runbook](../homelab/docs/infisical.md).
 
 ## Commit policy
 Solo Claude-coded repo (`m4zzi/family-dashboard-rpi`) — commit directly to `main` and push.
@@ -46,6 +44,7 @@ Solo Claude-coded repo (`m4zzi/family-dashboard-rpi`) — commit directly to `ma
   out of the postcard preview. Do not reintroduce per-run cloud uploads or gallery syncs.
 - The baby-cam overlay is kiosk-only by design: it exists only in `index.html`, and
   `meural-push.js` screenshots `/portrait.html`. Don't add camera elements to portrait.
+  It is the all-night monitor described in [`CLAUDE.md`](CLAUDE.md).
 - Chromium kiosk flags matter: keep `--ozone-platform=wayland` and `--touch-events=enabled`
   in the autostart (title-bar clipping / dead touch without them).
 - Scrolling uses the custom `attachDragScroll` pointer-events handler in `app.js` — native CSS

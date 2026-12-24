@@ -3,6 +3,7 @@
 > **Status (2026-10-11):** running at the Monte Nido rental on `192.168.2.164`, Pacific
 > time. Meural push resumed 2026-11-21 for tissot-913 only; whistler-341 is still packed
 > (see [MEURAL.md](MEURAL.md)).
+> Since 2026-12-22, the kiosk also runs the night monitor overnight.
 > [homelab architecture](../homelab/ARCHITECTURE.md) owns current hosting decisions.
 >
 > **Secrets migration remains open:** the existing application reads `config.js`;
@@ -24,11 +25,39 @@ Node.js/Express backend serves a vanilla JS frontend. No build step.
 - Process manager: PM2 (`pm2 status`, `pm2 restart family-display`, `pm2 logs family-display`)
 - Kiosk autostart: `~/.config/autostart/test.desktop`
 
+## Display brightness and lights
+- The HCD YM101 HDMI panel (1280×800) responds to DDC/CI on `/dev/i2c-20` at address `0x37`.
+  VCP `0x10` controls brightness (0–100), `0x62` controls the panel's speaker volume
+  (0–100, 85 on 2026-12-22), and `0xD6` controls power mode. The user `m4zzi` is in group
+  `i2c`, so DDC/CI access needs no sudo. Raw DDC/CI reads and writes over I2C worked from
+  Python without `ddcutil` installed. The package is available through apt. There is no
+  `/sys/class/backlight`.
+- Brightness was lowered from 80 to 20 on 2026-12-22 and was still 20 the next evening.
+  Whether the setting survives a power cycle is unknown.
+- The panel's power light has no known control. Its capabilities string lists no code
+  for the light. Do not write to the manufacturer codes `F1`, `FD`, or `FF`.
+- The Pi's red power and green activity lights have been off since 2026-12-22. They were
+  switched off live through `/sys/class/leds/PWR` and `/sys/class/leds/ACT` with trigger
+  `none` and brightness `0`. This requires sudo. The following lines were added at the
+  end of `/boot/firmware/config.txt` under `[all]` to keep the lights off at boot.
+
+  ```ini
+  dtparam=pwr_led_trigger=default-on
+  dtparam=pwr_led_activelow=off
+  dtparam=act_led_trigger=default-on
+  dtparam=act_led_activelow=off
+  ```
+
+  The backup `config.txt.bak-2026-12-22` is in the same directory. As of 2026-12-23, the
+  Pi has yet to reboot with these settings.
+- When the monitor rests, it puts a black layer over the picture. Lowering the backlight
+  during rest is still planned.
+
 ## Deploy workflow (from Mac)
 ```bash
 rsync -av --exclude=config.js --exclude='config.js.bak*' --exclude=node_modules \
   --exclude=.git --exclude=.worktrees \
-  /Users/thomazdesouza/Documents/Projects/coffee-display/ \
+  ~/Documents/Projects/coffee-display/ \
   m4zzi@192.168.2.164:~/family-display/
 ssh m4zzi@192.168.2.164 "pm2 restart family-display"
 ```
@@ -183,13 +212,20 @@ The night monitor: the floating button opens a fullscreen view of every configur
 - **View:** all cameras side by side, all with sound. Tap a tile to fill the stage and tap again to go back; the covered cameras keep playing. Each tile has a speaker button; one volume applies to all. Every open starts the same way: all cameras, sound on, volume 100%, night level from config.
 - **Awake / resting:** full brightness with controls for `idleSeconds` after the last touch, then the controls hide and the picture dims (`dim`) or goes black with the sound still on (`dark`). The first tap only wakes the screen. Dimming is a black layer with opacity: no CSS `filter` or `backdrop-filter` over live video, the Pi's GPU is too weak.
 - **Watchdog:** every 5 s each tile's `currentTime` must have advanced. After 15 s without progress the tile reconnects (at most every 15 s). After 60 s it shows "No signal", and the screen stays awake with "Camera 1: no signal, retrying" until the picture is back. It watches the picture only: a camera that loses just its sound is not noticed.
+- **First overnight run (2026-12-22 to 23).** The monitor ran all night on the Pi with two streams.
+  go2rtc logged 64 RTSP read timeouts from the recorder, including 47 between 23:00 and midnight.
+  The affected stream recovered after each timeout. Trigger any future alert only on sustained
+  loss, when a feed reaches the 60 s "No signal" state.
 - **Config keys** (`config.babycam`; validated in `/api/cameras`): `port`, `cameras: [{ id, label }]`, `closeAt: 'HH:MM'` (local; stay open until the next time the clock reads that, shown as "until 8:00 AM"), `autoCloseHours` (default 2; the countdown and "+1h" used when `closeAt` is not set), `nightLevel` (`dim` or `dark`, default `dim`), `dimLevel` (0.05–1, default 0.3), `idleSeconds` (5–600, default 15).
 - **Streaming = go2rtc on the Pi** (arm64 binary under pm2 as `go2rtc`, config `~/go2rtc.yaml`), **bound localhost-only** (`127.0.0.1:1984`/`:8555`) so the feed is reachable only from the Pi. The yaml must also set `rtsp: listen: "127.0.0.1:8554"`: go2rtc's default re-serves every stream to the LAN on `:8554` (found open and fixed on the Pi 2026-12-22). It pulls RTSP from the **UNVR (`192.168.2.73:7447`)**, address reserved in UniFi on 2026-12-22 (it was `.58`). On-demand: one stream per camera while the overlay is open, none after it closes.
 - **Meural-safe by design:** the overlay is only in `index.html`; `meural-push.js` screenshots `/portrait.html`, which has no camera → the frames can never capture it.
 - Gotchas: go2rtc needs `api.origin: "*"` (dashboard `:3000`→go2rtc `:1984` is cross-origin, else 403); reconnecting a tile requires `vs.ondisconnect()` before setting `.src` (VideoRTC won't reconnect otherwise), plus the two guards in `buildTile` that keep late events from the old connection away from the new one; reload the kiosk by **rebooting the Pi** (there is no `wtype` there, and SSH-launched chromium returns exit 255 without always attaching to the Wayland seat).
-- Full detail: auto-memory `project_babycam`.
+- The owner's private agent memory holds household-specific details such as camera names and
+  display placement. Keep those details out of this public repo.
 
 ## Planned features (not yet implemented)
+- **Audible alert when a camera feed stays lost** (owner asked 2026-12-22)
+- **Lower the display backlight over DDC/CI while the monitor rests**
 - **Apple Reminders on portrait** — `/api/reminders` endpoint parses `VTODO` from the existing iCloud Reminders iCal feed; portrait splits bottom area into events (left) + reminders (right) columns
 - **Home Assistant local sensors** — `/api/sensors` fetches Aqara temp sensors via `GET http://homeassistant.home/api/states/{entity_id}` with a long-lived Bearer token; show indoor vs outdoor temp on kiosk + portrait; blocked on HA migration to pve2
 
