@@ -265,6 +265,121 @@ html, body {
   font-size: clamp(0.92rem, 1.5vw, 1.15rem);
 }
 
+/* Starship tribute. The card must end above 50vh (400px on the 1280x800 kiosk),
+   where a full events panel starts. Solid panel: no backdrop-filter on the Pi. */
+.birthday-banner--starship {
+  position: relative;
+  width: 460px;
+  max-width: 460px;
+}
+.starship-card {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 44px 14px 14px 18px;
+  background:
+    radial-gradient(circle at 22% 78%, #fff 0 0.8px, transparent 1.3px),
+    radial-gradient(circle at 41% 34%, #4CC9F0 0 0.8px, transparent 1.3px),
+    radial-gradient(circle at 58% 88%, #fff 0 0.9px, transparent 1.4px),
+    radial-gradient(circle at 69% 30%, #FFD166 0 0.8px, transparent 1.3px),
+    radial-gradient(circle at 94% 44%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 83% 92%, #B388FF 0 0.9px, transparent 1.4px),
+    rgba(8, 13, 28, 0.88);
+}
+/* Two thick borders with one rounded corner make the swept elbow. */
+.starship-elbow {
+  position: absolute;
+  top: 0; left: 0;
+  width: 72px; height: 100%;
+  border: 0 solid #F0A500;
+  border-width: 18px 0 0 22px;
+  border-top-left-radius: 44px 40px;
+}
+.starship-elbow::after {
+  content: '';
+  position: absolute;
+  left: -22px; bottom: 0;
+  width: 22px; height: 20px;
+  background: #FFD166;
+  border-top: 3px solid #080D1C;
+}
+.starship-rail {
+  position: absolute;
+  top: 0; left: 75px; right: 0;
+  height: 18px;
+  display: flex;
+  gap: 3px;
+}
+.starship-stardate {
+  padding: 0 9px;
+  background: #4CC9F0;
+  color: #080D1C;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.starship-pill { flex: 1; }
+.starship-pill--violet { flex: 2; background: #B388FF; }
+.starship-pill--cyan   { background: #4CC9F0; }
+.starship-pill--gold   { background: #FFD166; border-radius: 0 9px 9px 0; }
+.starship-body {
+  position: absolute;
+  inset: 18px 10px 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.starship-delta, .starship-cruiser { position: relative; flex-shrink: 0; }
+.starship-delta svg, .starship-cruiser svg { display: block; width: 100%; height: 100%; }
+.starship-delta   { width: 36px; height: 40px; }
+.starship-cruiser { width: 146px; height: 52px; }
+/* Warp glow over the nacelles: opacity only, so the GPU composites it. */
+.starship-cruiser::after {
+  content: '';
+  position: absolute;
+  left: 12%; top: 18%;
+  width: 42%; height: 46%;
+  background: radial-gradient(ellipse, rgba(76, 201, 240, 0.60), transparent 70%);
+  animation: warpPulse 3.6s ease-in-out infinite;
+  will-change: opacity;
+}
+@keyframes warpPulse {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 0.90; }
+}
+/* The night monitor covers the card; spare the GPU while live video plays. */
+body:has(.babycam-overlay:not([hidden])) .starship-cruiser::after { animation-play-state: paused; }
+.starship-headline {
+  flex: 1;
+  min-width: 0;
+  max-height: 60px;
+  padding-bottom: 4px;  /* descenders: the gradient only paints inside the box */
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 28px;
+  background: linear-gradient(100deg, #FFFBF4 35%, #FFD166);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Other birthdays sit beside the card, in space the events panel never reaches. */
+.starship-upcoming {
+  position: absolute;
+  top: 0; bottom: 0; left: calc(100% + 16px);
+  display: flex;
+  flex-flow: column wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 4px 18px;
+}
+.starship-upcoming .bday-item { text-shadow: var(--shadow-text); }
+
 /* ── Events panel ─────────────────────────────────────────────────────── */
 .events-panel {
   position: fixed;

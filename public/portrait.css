@@ -191,6 +191,98 @@ html, body {
   font-weight: 400; font-style: normal; font-size: 34px;
 }
 
+/* Starship tribute. Static on purpose: one screenshot is the whole show. */
+.bottom-stack:has(.birthday-banner--starship) { max-height: 1440px; }  /* room for the card; still below the forecast strip */
+.birthday-banner--starship {
+  flex-shrink: 0;
+  gap: 18px 32px;
+  padding: 0 0 30px;
+}
+.starship-card {
+  position: relative;
+  width: 100%;
+  padding: 20px 26px 20px 84px;
+  overflow: hidden;
+  border-radius: 84px 24px 24px 32px;
+  background:
+    radial-gradient(circle at 16% 82%, #fff 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 30% 42%, #4CC9F0 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 47% 90%, #fff 0 1.5px, transparent 2.4px),
+    radial-gradient(circle at 63% 36%, #FFD166 0 1.5px, transparent 2.4px),
+    radial-gradient(circle at 78% 93%, #B388FF 0 1.5px, transparent 2.4px),
+    radial-gradient(circle at 96% 52%, #fff 0 1.7px, transparent 2.6px),
+    rgba(8, 13, 28, 0.88);
+}
+/* Two thick borders with one rounded corner make the swept elbow. */
+.starship-elbow {
+  position: absolute;
+  top: 0; left: 0;
+  width: 150px; height: 100%;
+  border: 0 solid #F0A500;
+  border-width: 36px 0 0 46px;
+  border-top-left-radius: 84px 78px;
+}
+.starship-elbow::after {
+  content: '';
+  position: absolute;
+  left: -46px; bottom: 0;
+  width: 46px; height: 46px;
+  background: #FFD166;
+  border-top: 6px solid #080D1C;
+}
+.starship-rail {
+  position: absolute;
+  top: 0; left: 156px; right: 0;
+  height: 36px;
+  display: flex;
+  gap: 6px;
+}
+.starship-stardate {
+  padding: 0 20px;
+  background: #4CC9F0;
+  color: #080D1C;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 36px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.starship-pill { flex: 1; }
+.starship-pill--violet { flex: 2; background: #B388FF; }
+.starship-pill--cyan   { background: #4CC9F0; }
+.starship-pill--gold   { background: #FFD166; border-radius: 0 18px 18px 0; }
+.starship-body {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 124px;
+  margin-top: 36px;
+}
+.starship-delta, .starship-cruiser { flex-shrink: 0; }
+.starship-delta svg, .starship-cruiser svg { display: block; width: 100%; height: 100%; }
+.starship-delta   { width: 90px; height: 100px; }
+.starship-cruiser { width: 264px; height: 94px; }
+.starship-headline {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 60px;
+  font-weight: 700;
+  line-height: 1.05;
+  padding-bottom: 6px;  /* descenders: the gradient only paints inside the box */
+  background: linear-gradient(100deg, #FFFBF4 35%, #FFD166);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.starship-upcoming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 32px;
+}
+
 /* ── Events — bare text on the gradient ─────────────────────────────────────── */
 .events-panel {
   flex-shrink: 0;

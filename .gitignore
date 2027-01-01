@@ -1,4 +1,5 @@
 node_modules/
+.worktrees/
 
 # Contains private calendar URLs and iCloud token — never commit
 config.js

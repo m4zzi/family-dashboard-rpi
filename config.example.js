@@ -44,6 +44,7 @@ module.exports = {
   // { name: 'Display Name', month: 1-12, day: 1-31, year: 2016 }  (year optional, not displayed)
   birthdays: [
     // { name: 'Mom', month: 2, day: 25 },
+    // { name: 'Alex', month: 1, day: 1, theme: 'starship' },  // theme: 'starship' | 'classic' is optional; January 1 defaults to 'starship' unless 'classic'
   ],
 
   // ── Display Settings ─────────────────────────────────────

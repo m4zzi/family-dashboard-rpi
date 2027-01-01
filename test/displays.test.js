@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { execFileSync } = require('node:child_process');
 
 process.env.TZ = 'America/Los_Angeles';
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -12,7 +13,8 @@ class Element {
   dataset = {};
   style = {};
   listeners = {};
-  classList = { add() {}, remove() {} };
+  classes = new Set();
+  classList = { add: c => this.classes.add(c), remove: c => this.classes.delete(c) };
   set innerHTML(html) { this.html = html; this.children = []; }
   get innerHTML() { return this.html ?? ''; }
   append(...els) { this.children.push(...els); }
@@ -231,4 +233,158 @@ test('weather renders future days, opens on today and hides after two hours unti
   d.replies['/api/weather'] = weather;
   await d.run('loadWeather()');
   assert.equal(d.element('weatherBlock').style.display, '');
+});
+
+// ── Birthday banner ──────────────────────────────────────────────────────────
+const NEW_YEAR = '2027-01-01T10:00:00';
+const STARSHIP = 'birthday-banner--starship';
+const alex = { name: 'Alex', month: 1, day: 1, daysUntil: 0 };
+const all = el => [el, ...el.children.flatMap(all)];
+const byClass = (el, name) => all(el).filter(e => (e.className ?? '').split(' ').includes(name));
+const texts = els => els.map(e => e.textContent);
+const publicFile = name => fs.readFileSync(path.join(__dirname, '../public', name), 'utf8');
+
+for (const script of ['app.js', 'portrait.js']) {
+  const banner = async (birthdays, date = NEW_YEAR) => {
+    const d = await display(script, { '/api/birthdays': birthdays }, date);
+    return { d, el: d.element('birthdayBanner') };
+  };
+
+  test(script + ' renders the starship tribute on January 1 and keeps the other birthdays', async () => {
+    const { el } = await banner([
+      alex,
+      { name: 'Sam', month: 1, day: 2, daysUntil: 1 },
+      { name: 'Robin', month: 1, day: 10, daysUntil: 9 },
+      { name: 'Later', month: 3, day: 1, daysUntil: 59 },
+    ]);
+    assert.equal(el.hidden, false);
+    assert.ok(el.classes.has(STARSHIP));
+    assert.equal(byClass(el, 'starship-card').length, 1);
+    assert.deepEqual(texts(byClass(el, 'starship-headline')), ['Happy Birthday, Alex!']);
+    assert.deepEqual(texts(byClass(el, 'starship-stardate')), ["STARDATE 2027.01 · CAPTAIN'S DAY"]);
+    for (const [name, viewBox] of [['starship-delta', '0 0 36 40'], ['starship-cruiser', '0 0 180 64']]) {
+      const [art] = byClass(el, name);
+      assert.ok(art.innerHTML.startsWith(`<svg viewBox="${viewBox}" aria-hidden="true"`), name);
+    }
+    assert.deepEqual(texts(byClass(el, 'bday-item')), ['\u{1F381} Sam tomorrow', '\u{1F381} Robin in 9d']);
+  });
+
+  test(script + ' renders the tribute on any date when the theme asks for it', async () => {
+    for (const [date, stardate] of [['2026-02-03T10:00:00', '2026.34'], ['2026-11-22T23:30:00', '2026.326'], ['2028-12-31T00:30:00', '2028.366']]) {
+      const { el } = await banner([{ name: 'Captain', month: 6, day: 7, daysUntil: 0, theme: 'starship' }], date);
+      assert.ok(el.classes.has(STARSHIP));
+      assert.deepEqual(texts(byClass(el, 'starship-headline')), ['Happy Birthday, Captain!']);
+      assert.deepEqual(texts(byClass(el, 'starship-stardate')), [`STARDATE ${stardate} · CAPTAIN'S DAY`]);
+      assert.equal(byClass(el, 'starship-upcoming').length, 0);
+    }
+  });
+
+  test(script + ' puts shared starship birthdays on one card and keeps a classic one beside it', async () => {
+    const { el } = await banner([alex, { ...alex, name: 'Sam' }, { ...alex, name: 'Robin', theme: 'classic' }]);
+    assert.deepEqual(texts(byClass(el, 'starship-headline')), ['Happy Birthday, Alex & Sam!']);
+    assert.deepEqual(texts(byClass(el, 'bday-today')), ["\u{1F382} Robin's birthday!"]);
+  });
+
+  test(script + ' keeps the classic banner for every other birthday', async () => {
+    for (const b of [
+      { name: 'Alex', month: 6, day: 7, daysUntil: 0 },
+      { ...alex, theme: 'classic' },
+      { ...alex, month: 1, day: 2 },
+    ]) {
+      const { el } = await banner([b]);
+      assert.ok(!el.classes.has(STARSHIP));
+      assert.deepEqual(el.children.map(c => [c.className, c.textContent]),
+        [['bday-item bday-today', "\u{1F382} Alex's birthday!"]]);
+    }
+    // Not today yet: the theme waits for the day itself.
+    const { el } = await banner([{ ...alex, daysUntil: 3, theme: 'starship' }]);
+    assert.ok(!el.classes.has(STARSHIP));
+    assert.deepEqual(texts(el.children), ['\u{1F381} Alex in 3d']);
+  });
+
+  test(script + ' drops the tribute when the day is over', async () => {
+    const { d, el } = await banner([alex]);
+    d.replies['/api/birthdays'] = [{ name: 'Sam', month: 1, day: 5, daysUntil: 3 }];
+    await d.run('loadBirthdays()');
+    assert.ok(!el.classes.has(STARSHIP));
+    assert.deepEqual(texts(el.children), ['\u{1F381} Sam in 3d']);
+
+    d.replies['/api/birthdays'] = [alex];
+    await d.run('loadBirthdays()');
+    assert.ok(el.classes.has(STARSHIP));
+    d.replies['/api/birthdays'] = [];
+    await d.run('loadBirthdays()');
+    assert.ok(!el.classes.has(STARSHIP));
+    assert.equal(el.hidden, true);
+  });
+
+  test(script + ' never puts a name into markup', async () => {
+    const name = '<script>alert(1)</script><img src=x onerror=alert(1)>';
+    const { el } = await banner([{ ...alex, name }, { name, month: 1, day: 5, daysUntil: 4 }]);
+    assert.deepEqual(texts(byClass(el, 'starship-headline')), [`Happy Birthday, ${name}!`]);
+    assert.deepEqual(texts(byClass(el, 'bday-item')), [`\u{1F381} ${name} in 4d`]);
+    for (const part of all(el)) assert.doesNotMatch(part.innerHTML, /<script|<img|onerror|alert/i);
+  });
+}
+
+test('the kiosk and the portrait page share one copy of the tribute code', () => {
+  const block = script => {
+    const found = publicFile(script).match(/\/\/ ── Starship birthday tribute[\s\S]*\/\/ ── End of starship birthday tribute/);
+    assert.ok(found, script + ' has the block');
+    return found[0];
+  };
+  assert.equal(block('app.js'), block('portrait.js'));
+});
+
+test('tribute styles are static on the portrait page and never override hidden', () => {
+  assert.doesNotMatch(publicFile('portrait.css'), /animation|@keyframes|transition/);
+  for (const css of ['style.css', 'portrait.css']) {
+    const text = publicFile(css);
+    assert.match(text, /\.birthday-banner\[hidden\] \{ display: none; \}/);
+    const rules = [...text.matchAll(/([^{}]*(?:starship)[^{}]*)\{([^{}]*)\}/g)];
+    assert.ok(rules.length > 10, css);
+    for (const [, selector, body] of rules) {
+      assert.doesNotMatch(body, /backdrop-filter/, css + selector);
+      if (/\.birthday-banner--starship\s*$/.test(selector)) assert.doesNotMatch(body, /display/, css);
+    }
+  }
+});
+
+test('/api/birthdays passes an optional theme through and leaves the other fields alone', t => {
+  const { createBirthdaysHandler } = require('../server.js');
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(NEW_YEAR).valueOf() });
+  const get = config => {
+    let body;
+    createBirthdaysHandler(config)({}, { json: data => { body = data; } });
+    return body;
+  };
+  assert.deepEqual(get({
+    birthdays: [
+      { name: 'Robin', month: 12, day: 31, theme: 'classic' },
+      { name: 'Sam', month: 1, day: 3, year: 2016, theme: 42 },
+      { name: 'Alex', month: 1, day: 1 },
+      { name: 'Captain', month: 1, day: 2, theme: 'starship' },
+      { name: 'Kim', month: 1, day: 4, theme: '' },
+    ],
+  }), [
+    { name: 'Alex', month: 1, day: 1, daysUntil: 0 },
+    { name: 'Captain', month: 1, day: 2, daysUntil: 1, theme: 'starship' },
+    { name: 'Sam', month: 1, day: 3, daysUntil: 2 },
+    { name: 'Kim', month: 1, day: 4, daysUntil: 3 },
+    { name: 'Robin', month: 12, day: 31, daysUntil: 364, theme: 'classic' },
+  ]);
+  assert.deepEqual(get({}), []);
+});
+
+test('tracked source files carry no franchise terms', () => {
+  const root = path.join(__dirname, '..');
+  // One bracketed letter per term keeps this list from matching itself.
+  const terms = /star ?[t]rek|star[f]leet|enter[p]rise|us[s] |ncc-?[1]701|vul[c]an|spo[c]k|kir[k]|pica[r]d|kling[o]n|romu[l]an|bor[g]|federa[t]ion|phas[e]r|photon [t]orpedo|lca[r]s|comba[d]ge/i;
+  assert.match('Star ' + 'Trek', terms);
+  const files = execFileSync('git', ['ls-files', '*.js', '*.css', '*.html'], { cwd: root, encoding: 'utf8' }).trim().split('\n');
+  for (const file of ['server.js', 'config.example.js', 'public/app.js', 'public/portrait.js', 'public/style.css', 'public/portrait.css', 'test/displays.test.js']) {
+    assert.ok(files.includes(file), file);
+  }
+  assert.ok(!files.includes('config.js'), 'the private configuration is never tracked');
+  for (const file of files) assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), terms, file);
 });

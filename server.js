@@ -485,7 +485,7 @@ function createCalendarHandler(config, now = Date.now) {
 app.get('/api/calendar', createCalendarHandler(config));
 
 // ── Birthdays ────────────────────────────────────────────────────────────────
-app.get('/api/birthdays', (req, res) => {
+const createBirthdaysHandler = config => (req, res) => {
   const birthdays = config.birthdays || [];
   if (birthdays.length === 0) return res.json([]);
 
@@ -499,12 +499,16 @@ app.get('/api/birthdays', (req, res) => {
       const nextYear = new Date(now.getFullYear() + 1, b.month - 1, b.day).getTime();
       daysUntil = Math.round((nextYear - todayMs) / 86400000);
     }
-    return { name: b.name, month: b.month, day: b.day, daysUntil };
+    return {
+      name: b.name, month: b.month, day: b.day, daysUntil,
+      ...(typeof b.theme === 'string' && b.theme ? { theme: b.theme } : {}),
+    };
   });
 
   result.sort((a, b) => a.daysUntil - b.daysUntil);
   res.json(result);
-});
+};
+app.get('/api/birthdays', createBirthdaysHandler(config));
 
 // Baby-cam overlay config (kiosk only). Returns an empty list if `config.babycam`
 // is absent → the overlay stays dark and the FAB hidden. No secrets: go2rtc is
@@ -539,4 +543,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseAlbumGuid, photosFromRecords, filterPhotosByOrientation, fetchSharedAlbumPhotos, fetchSharedAlbumsPhotos, registerSharedAlbumRoutes, createCalendarHandler, createCamerasHandler };
+module.exports = { parseAlbumGuid, photosFromRecords, filterPhotosByOrientation, fetchSharedAlbumPhotos, fetchSharedAlbumsPhotos, registerSharedAlbumRoutes, createCalendarHandler, createBirthdaysHandler, createCamerasHandler };
