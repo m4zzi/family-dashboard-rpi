@@ -267,10 +267,12 @@ html, body {
   min-width: 0;
   overflow-wrap: anywhere;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 60px;
+  font-size: 45px;  /* "HAPPY BIRTHDAY," fills one line; the card grows for long names */
   font-weight: 700;
   line-height: 1.05;
-  padding-bottom: 6px;  /* descenders: the gradient only paints inside the box */
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding-bottom: 6px;  /* comma tails: the gradient only paints inside the box */
   background: linear-gradient(100deg, #FFFBF4 35%, #FFD166);
   -webkit-background-clip: text;
   background-clip: text;

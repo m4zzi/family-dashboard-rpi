@@ -269,12 +269,15 @@ html, body {
    where a full events panel starts. Solid panel: no backdrop-filter on the Pi. */
 .birthday-banner--starship {
   position: relative;
-  width: 460px;
-  max-width: 460px;
+  width: fit-content;
 }
+/* As wide as the greeting needs. At 680px, other birthdays still get 530px beside it. */
 .starship-card {
   position: relative;
-  width: 100%;
+  flex-shrink: 0;
+  width: fit-content;
+  min-width: 460px;
+  max-width: 680px;
   height: 92px;
   overflow: hidden;
   border-radius: 44px 14px 14px 18px;
@@ -326,8 +329,9 @@ html, body {
 .starship-pill--cyan   { background: #4CC9F0; }
 .starship-pill--gold   { background: #FFD166; border-radius: 0 9px 9px 0; }
 .starship-body {
-  position: absolute;
-  inset: 18px 10px 0 32px;
+  position: relative;  /* in flow, so the greeting sets the card's width */
+  height: 74px;
+  margin: 18px 10px 0 32px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -355,18 +359,29 @@ body:has(.babycam-overlay:not([hidden])) .starship-cruiser::after { animation-pl
 .starship-headline {
   flex: 1;
   min-width: 0;
-  max-height: 60px;
-  padding-bottom: 4px;  /* descenders: the gradient only paints inside the box */
+  max-height: 74px;
+  padding-bottom: 2px;  /* comma tails: the gradient only paints inside the box */
   overflow: hidden;
   overflow-wrap: anywhere;
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: 27px;
   font-weight: 700;
   line-height: 28px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   background: linear-gradient(100deg, #FFFBF4 35%, #FFD166);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+/* Set in app.js from the name's length: three lines fit, then four. */
+.starship-headline[data-long] {
+  font-size: 22px;
+  line-height: 24px;
+}
+.starship-headline[data-long="longest"] {
+  font-size: 16px;
+  line-height: 18px;
 }
 /* Other birthdays sit beside the card, in space the events panel never reaches. */
 .starship-upcoming {

@@ -203,6 +203,7 @@ function starshipCard(name) {
   date.textContent = `STARDATE ${stardate(new Date())} · CAPTAIN'S DAY`;
   const headline = bannerPart('div', 'starship-headline');
   headline.textContent = `Happy Birthday, ${name}!`;
+  if (name.length > 12) headline.dataset.long = name.length > 40 ? 'longest' : 'long';
   const delta = bannerPart('span', 'starship-delta');
   delta.innerHTML = STARSHIP_DELTA_SVG;
   const cruiser = bannerPart('span', 'starship-cruiser');

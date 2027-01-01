@@ -285,6 +285,19 @@ for (const script of ['app.js', 'portrait.js']) {
     assert.deepEqual(texts(byClass(el, 'bday-today')), ["\u{1F382} Robin's birthday!"]);
   });
 
+  test(script + ' marks long and joined names so the headline can step down in size', async () => {
+    const step = async (...names) => {
+      const { el } = await banner(names.map(name => ({ ...alex, name })));
+      const [headline] = byClass(el, 'starship-headline');
+      assert.equal(headline.textContent, `Happy Birthday, ${names.join(' & ')}!`);
+      return headline.dataset.long;
+    };
+    assert.equal(await step('Alex'), undefined);
+    assert.equal(await step('Alex', 'Sam'), undefined);
+    assert.equal(await step('Alexandra', 'Christopher'), 'long');
+    assert.equal(await step('Bartholomew', 'Alexandrina', 'Christopher', 'Maximiliana'), 'longest');
+  });
+
   test(script + ' keeps the classic banner for every other birthday', async () => {
     for (const b of [
       { name: 'Alex', month: 6, day: 7, daysUntil: 0 },
@@ -334,6 +347,51 @@ test('the kiosk and the portrait page share one copy of the tribute code', () =>
     return found[0];
   };
   assert.equal(block('app.js'), block('portrait.js'));
+});
+
+test('the tribute cards have room for long joined names', () => {
+  const rule = (css, selector) => {
+    const start = css.indexOf('\n' + selector + ' {');
+    assert.ok(start >= 0, selector);
+    return css.slice(start, css.indexOf('}', start));
+  };
+  const px = (body, property) => {
+    const found = body.match(new RegExp('[\\s;{]' + property + ':\\s*([\\d.]+)px'));
+    assert.ok(found, property + ' in ' + body);
+    return Number(found[1]);
+  };
+  const kiosk = publicFile('style.css');
+  const card = rule(kiosk, '.starship-card');
+  for (const body of [rule(kiosk, '.birthday-banner--starship'), card]) {
+    assert.match(body, /[\s;]width: fit-content/);
+    assert.doesNotMatch(body, /[\s;]max-width: 460px/);
+  }
+  assert.ok(px(card, 'height') <= 96, 'the card ends above the events panel');
+  // 54.4px page padding, the card, a 16px gap, then at least 480px for the other birthdays.
+  assert.ok(54.4 + px(card, 'max-width') + 16 + 480 <= 1280);
+
+  // Outside the headline: 32px + 10px margins, two 10px gaps, the 36px and 146px drawings.
+  const column = px(card, 'max-width') - 244;
+  const room = px(rule(kiosk, '.starship-body'), 'height');
+  assert.ok(room + 18 <= px(card, 'height'), 'the body fits under the 18px rail');
+  assert.ok(px(rule(kiosk, '.starship-headline'), 'max-height') <= room);
+  // Widest line and line count measured from the font files (uppercase, 0.03em spacing).
+  // Georgia Bold is the wider fallback for when the web font does not load.
+  for (const [selector, widestEm, lines] of [
+    ['.starship-headline[data-long]', 429 / 22, 2],            // HAPPY BIRTHDAY, ALEXANDRA & / CHRISTOPHER!
+    ['.starship-headline[data-long="longest"]', 346 / 16, 3],  // the four names above
+  ]) {
+    const headline = rule(kiosk, selector);
+    assert.ok(widestEm * px(headline, 'font-size') <= column, selector + ' width');
+    assert.ok(lines * px(headline, 'line-height') + 2 <= room, selector + ' height');
+  }
+
+  // Portrait: the card grows with its text, so only the longest word must fit the 440px column.
+  const portrait = publicFile('portrait.css');
+  for (const selector of ['.starship-card', '.starship-body', '.starship-headline']) {
+    assert.doesNotMatch(rule(portrait, selector), /[\s;](max-)?height:/, selector);
+  }
+  assert.ok(458 / 60 * px(rule(portrait, '.starship-headline'), 'font-size') <= 440, 'CHRISTOPHER! stays whole');
 });
 
 test('tribute styles are static on the portrait page and never override hidden', () => {
